@@ -1,0 +1,6 @@
+{
+  "name": "LENTERA EDU LOTIM",
+  "description": "Portal buletin dan majalah online Pengawas DIKBUD Kabupaten Lombok Timur — Literasi, Informasi, dan Transformasi Pendidikan.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

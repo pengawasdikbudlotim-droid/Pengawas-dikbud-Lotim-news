@@ -1,0 +1,224 @@
+{
+  "entities": {
+    "Admin": {
+      "title": "Admin",
+      "description": "Pengelola resmi buletin Lentera Edu Lotim dengan hak akses penuh.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["super_admin", "editor"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "name", "role", "createdAt"]
+    },
+    "Article": {
+      "title": "Article",
+      "description": "Artikel atau berita terbit di portal buletin Lentera Edu Lotim.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 220 },
+        "excerpt": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "category": {
+          "type": "string",
+          "enum": [
+            "kabar-pendidikan",
+            "suara-pengawas",
+            "regulasi-pendidikan",
+            "praktik-baik",
+            "inspirasi-guru",
+            "klinik-pendidikan"
+          ]
+        },
+        "subcategory": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "date": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "isoDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "readTime": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "image": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "authorRole": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "authorRegion": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "featured": { "type": "boolean" },
+        "isLatest": { "type": "boolean" },
+        "views": { "type": "number" },
+        "pullQuote": { "type": "string", "maxLength": 500 },
+        "paragraphs": { "type": "array", "description": "Daftar paragraf isi artikel (maks 40 paragraf)." },
+        "keyTakeaways": { "type": "array", "description": "Daftar poin penting (maks 10 item)." },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "excerpt",
+        "category",
+        "subcategory",
+        "date",
+        "isoDate",
+        "readTime",
+        "image",
+        "authorName",
+        "authorRole",
+        "authorRegion",
+        "featured",
+        "isLatest",
+        "views",
+        "paragraphs",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Submission": {
+      "title": "Submission",
+      "description": "Naskah kiriman kontributor yang menunggu peninjauan admin.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 220 },
+        "excerpt": { "type": "string", "maxLength": 600 },
+        "category": {
+          "type": "string",
+          "enum": [
+            "kabar-pendidikan",
+            "suara-pengawas",
+            "regulasi-pendidikan",
+            "praktik-baik",
+            "inspirasi-guru",
+            "klinik-pendidikan"
+          ]
+        },
+        "image": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "authorRole": { "type": "string", "maxLength": 120 },
+        "authorRegion": { "type": "string", "maxLength": 120 },
+        "paragraphs": { "type": "array" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "submitterUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "category",
+        "image",
+        "authorName",
+        "paragraphs",
+        "status",
+        "submitterUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ClinicQuestion": {
+      "title": "ClinicQuestion",
+      "description": "Pertanyaan konsultasi guru/kepala sekolah dan tanggapan pengawas.",
+      "type": "object",
+      "properties": {
+        "question": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "asker": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "school": { "type": "string", "maxLength": 160 },
+        "topic": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "date": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "status": { "type": "string", "enum": ["Menunggu Tanggapan", "Terjawab"] },
+        "answer": { "type": "string", "maxLength": 2000 },
+        "responder": { "type": "string", "maxLength": 160 },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "question",
+        "asker",
+        "school",
+        "topic",
+        "date",
+        "status",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GalleryItem": {
+      "title": "GalleryItem",
+      "description": "Dokumentasi foto kegiatan pengawasan dan sekolah.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "location": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "date": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "image": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "caption": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "location", "date", "category", "image", "caption", "authorUid", "createdAt", "updatedAt"]
+    },
+    "RegulationDoc": {
+      "title": "RegulationDoc",
+      "description": "Indeks regulasi, panduan supervisi, dan referensi pendidikan.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "title": { "type": "string", "minLength": 3, "maxLength": 220 },
+        "category": {
+          "type": "string",
+          "enum": ["Permendikdasmen", "Perbup & Surat Edaran", "Panduan Supervisi", "Kurikulum & Asesmen"]
+        },
+        "year": { "type": "string", "minLength": 4, "maxLength": 4, "pattern": "^[0-9]{4}$" },
+        "size": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 800 },
+        "highlights": { "type": "array" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "title", "category", "year", "size", "summary", "highlights", "authorUid", "createdAt", "updatedAt"]
+    },
+    "BulletinState": {
+      "title": "BulletinState",
+      "description": "Daftar ID konten bawaan yang disembunyikan atau diturunkan (take down) oleh admin.",
+      "type": "object",
+      "properties": {
+        "hiddenArticleIds": { "type": "array", "description": "ID artikel yang diturunkan/dihapus admin (maks 100)." },
+        "hiddenGalleryIds": { "type": "array", "description": "ID foto galeri yang dihapus admin (maks 100)." },
+        "hiddenRegulationIds": { "type": "array", "description": "ID regulasi yang dihapus admin (maks 100)." },
+        "hiddenClinicIds": { "type": "array", "description": "ID pertanyaan klinik yang dihapus admin (maks 100)." },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hiddenArticleIds", "hiddenGalleryIds", "hiddenRegulationIds", "hiddenClinicIds", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/Admin" },
+      "description": "Daftar UID admin resmi yang dapat mengelola buletin."
+    },
+    "/articles/{articleId}": {
+      "schema": { "$ref": "#/entities/Article" },
+      "description": "Artikel buletin yang dipublikasikan (baca publik, kelola khusus admin)."
+    },
+    "/submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/Submission" },
+      "description": "Naskah kiriman kontributor untuk dimoderasi admin."
+    },
+    "/clinicQuestions/{questionId}": {
+      "schema": { "$ref": "#/entities/ClinicQuestion" },
+      "description": "Tanya jawab Klinik Pendidikan."
+    },
+    "/gallery/{itemId}": {
+      "schema": { "$ref": "#/entities/GalleryItem" },
+      "description": "Foto dokumentasi kegiatan pengawasan dan sekolah."
+    },
+    "/regulations/{docId}": {
+      "schema": { "$ref": "#/entities/RegulationDoc" },
+      "description": "Dokumen regulasi dan referensi pendidikan."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/BulletinState" },
+      "description": "Pengaturan status tayang dan daftar take down artikel/konten oleh admin."
+    }
+  }
+}

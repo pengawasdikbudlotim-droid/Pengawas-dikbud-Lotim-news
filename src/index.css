@@ -1,0 +1,89 @@
+@import "tailwindcss";
+
+:root {
+  --lentera-navy-deep: #06326e;
+  --lentera-navy: #0a4086;
+  --lentera-blue: #0e62c7;
+  --lentera-sky: #dceafb;
+  --lentera-gold: #f8c924;
+  --lentera-gold-dark: #d9a406;
+  --lentera-canvas: #eef3f9;
+  --lentera-surface: #ffffff;
+  --lentera-ink: #0f2442;
+  --lentera-muted: #4b617d;
+}
+
+@layer base {
+  html {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--lentera-canvas);
+    color: var(--lentera-ink);
+  }
+}
+
+.font-editorial {
+  font-family: 'Fraunces', Georgia, Cambria, serif;
+}
+
+.font-artistic {
+  font-family: 'Playfair Display', 'Fraunces', Georgia, serif;
+}
+
+.lentera-masthead-bg {
+  background:
+    radial-gradient(ellipse 68% 95% at 14% 55%, rgba(255, 255, 255, 0.96) 0%, rgba(235, 245, 255, 0.78) 52%, rgba(196, 224, 252, 0.15) 100%),
+    radial-gradient(ellipse 52% 95% at 88% 20%, rgba(128, 181, 242, 0.42) 0%, rgba(214, 234, 255, 0.25) 60%, transparent 100%),
+    linear-gradient(90deg, #e7f2fe 0%, #f7fbff 42%, #eef6ff 66%, #cbe1fa 100%);
+}
+
+.lentera-tex-mask {
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.55) 28%, rgba(0, 0, 0, 0.95) 65%, black 100%);
+  mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.55) 28%, rgba(0, 0, 0, 0.95) 65%, black 100%);
+}
+
+.drop-cap::first-letter {
+  font-family: 'Fraunces', Georgia, serif;
+  font-weight: 700;
+  font-size: 3.35rem;
+  line-height: 0.85;
+  float: left;
+  padding-right: 0.6rem;
+  padding-top: 0.2rem;
+  color: #06326e;
+}
+
+.magazine-spread-shadow {
+  box-shadow:
+    0 24px 60px -18px rgba(6, 50, 110, 0.42),
+    0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+
+.book-gutter {
+  background: linear-gradient(
+    to right,
+    rgba(6, 26, 56, 0) 0%,
+    rgba(6, 26, 56, 0.08) 46%,
+    rgba(6, 26, 56, 0.16) 50%,
+    rgba(6, 26, 56, 0.08) 54%,
+    rgba(6, 26, 56, 0) 100%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}
