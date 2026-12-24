@@ -425,3 +425,79 @@ export async function listDriveResourceFiles(
     nextPageToken: data.nextPageToken,
   };
 }
+
+export async function listDriveImageFiles(
+  accessToken: string,
+  searchQuery = '',
+  pageToken?: string
+): Promise<DriveListResult> {
+  const filters = [`trashed = false`, `mimeType contains 'image/'`];
+  const trimmed = searchQuery.trim();
+  if (trimmed) {
+    filters.push(`name contains '${escapeDriveQueryValue(trimmed)}'`);
+  }
+
+  const params = new URLSearchParams({
+    pageSize: '24',
+    fields:
+      'nextPageToken,files(id,name,mimeType,modifiedTime,size,webViewLink,owners(displayName))',
+    orderBy: 'modifiedTime desc',
+    supportsAllDrives: 'true',
+    includeItemsFromAllDrives: 'true',
+    q: filters.join(' and '),
+  });
+  if (pageToken) {
+    params.set('pageToken', pageToken);
+  }
+
+  const res = await fetch(`https://www.googleapis.com/drive/v3/files?${params.toString()}`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+
+  if (res.status === 401) {
+    throw new DriveAuthError();
+  }
+  if (res.status === 403) {
+    const body = await res.json().catch(() => ({}));
+    const reason = body?.error?.errors?.[0]?.reason || '';
+    if (reason === 'insufficientPermissions' || reason === 'accessNotConfigured') {
+      throw new DriveAuthError(
+        'Izin baca Google Drive belum aktif. Silakan hubungkan kembali akun Google Anda dan centang izin Google Drive.'
+      );
+    }
+    throw new Error('Tidak dapat mengakses daftar gambar Google Drive saat ini.');
+  }
+  if (!res.ok) {
+    throw new Error(`Gagal memuat daftar gambar Google Drive (kode ${res.status}).`);
+  }
+
+  const data = (await res.json()) as DriveListResult;
+  return {
+    files: Array.isArray(data.files) ? data.files : [],
+    nextPageToken: data.nextPageToken,
+  };
+}
+
+export async function readDriveImageAsBlob(
+  accessToken: string,
+  file: DriveFileItem
+): Promise<Blob> {
+  const fileSizeNum = file.size ? Number(file.size) : 0;
+  if (fileSizeNum > MAX_FILE_BYTES) {
+    throw new Error('Ukuran gambar terlalu besar (maksimal 10 MB).');
+  }
+  const mediaUrl = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(
+    file.id
+  )}?alt=media&supportsAllDrives=true`;
+  const res = await fetch(mediaUrl, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+
+  if (res.status === 401) {
+    throw new DriveAuthError();
+  }
+  if (!res.ok) {
+    throw new Error(`Gagal mengambil gambar "${file.name}" dari Google Drive.`);
+  }
+  return await res.blob();
+}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, signOut, User } from 'firebase/auth';
 import {
   ArrowRight,
@@ -81,6 +81,7 @@ export default function App() {
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [submissionOpen, setSubmissionOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const handledDeepLinkRef = useRef(false);
 
   useEffect(() => {
     try {
@@ -208,6 +209,37 @@ export default function App() {
     allArticles.find((a) => a.category === 'klinik-pendidikan');
 
   const latestEdition = EBULLETIN_EDITIONS[0] ?? null;
+
+  // Open article directly when accessed via ?artikel=<id>
+  useEffect(() => {
+    if (handledDeepLinkRef.current || allArticles.length === 0) return;
+    const params = new URLSearchParams(window.location.search);
+    const articleId = params.get('artikel');
+    if (!articleId) {
+      handledDeepLinkRef.current = true;
+      return;
+    }
+    const matched = allArticles.find((a) => a.id === articleId);
+    if (matched) {
+      setReadingArticle(matched);
+      handledDeepLinkRef.current = true;
+    }
+  }, [allArticles]);
+
+  // Keep URL ?artikel= in sync with the currently open article
+  useEffect(() => {
+    try {
+      const url = new URL(window.location.href);
+      if (readingArticle) {
+        url.searchParams.set('artikel', readingArticle.id);
+      } else if (url.searchParams.has('artikel') && handledDeepLinkRef.current) {
+        url.searchParams.delete('artikel');
+      }
+      window.history.replaceState({}, '', url.toString());
+    } catch {
+      // ignore history errors inside sandboxed iframes
+    }
+  }, [readingArticle]);
 
   const handleNavigate = (view: NavView, subcategory?: string) => {
     setActiveView(view);
@@ -366,18 +398,20 @@ export default function App() {
                   </div>
                   {featuredArticle ? (
                     <div className="p-3.5 flex gap-3 flex-1">
-                      <button
-                        type="button"
-                        onClick={() => setReadingArticle(featuredArticle)}
-                        className="w-[44%] shrink-0 rounded-lg overflow-hidden bg-slate-100 cursor-pointer group self-start aspect-[4/3]"
-                      >
-                        <img
-                          src={featuredArticle.image}
-                          alt={featuredArticle.title}
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
-                      </button>
+                      {featuredArticle.image && (
+                        <button
+                          type="button"
+                          onClick={() => setReadingArticle(featuredArticle)}
+                          className="w-[44%] shrink-0 rounded-lg overflow-hidden bg-slate-100 cursor-pointer group self-start aspect-[4/3]"
+                        >
+                          <img
+                            src={featuredArticle.image}
+                            alt={featuredArticle.title}
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          />
+                        </button>
+                      )}
                       <div className="flex flex-col justify-between min-w-0">
                         <div>
                           <h3 className="text-[13.5px] font-extrabold text-[#062958] leading-snug line-clamp-3">
@@ -422,18 +456,20 @@ export default function App() {
                   </div>
                   {clinicArticle ? (
                     <div className="p-3.5 flex gap-3 flex-1">
-                      <button
-                        type="button"
-                        onClick={() => setReadingArticle(clinicArticle)}
-                        className="w-[42%] shrink-0 rounded-lg overflow-hidden bg-slate-100 cursor-pointer group self-start aspect-[4/3]"
-                      >
-                        <img
-                          src={clinicArticle.image}
-                          alt={clinicArticle.title}
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
-                      </button>
+                      {clinicArticle.image && (
+                        <button
+                          type="button"
+                          onClick={() => setReadingArticle(clinicArticle)}
+                          className="w-[42%] shrink-0 rounded-lg overflow-hidden bg-slate-100 cursor-pointer group self-start aspect-[4/3]"
+                        >
+                          <img
+                            src={clinicArticle.image}
+                            alt={clinicArticle.title}
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          />
+                        </button>
+                      )}
                       <div className="flex flex-col justify-between min-w-0">
                         <div>
                           <h3 className="text-[13.5px] font-extrabold text-[#062958] leading-snug line-clamp-3">
@@ -485,22 +521,27 @@ export default function App() {
                   <div className="p-3.5 flex-1 flex items-center justify-center">
                     {allGallery.length > 0 ? (
                       <div className="grid grid-cols-3 gap-2 w-full">
-                        {allGallery.slice(0, 3).map((item, idx) => (
-                          <button
-                            key={item.id}
-                            type="button"
-                            onClick={() => setLightboxIndex(idx)}
-                            title={item.title}
-                            className="group rounded-lg overflow-hidden aspect-[4/4.6] bg-slate-100 cursor-pointer"
-                          >
-                            <img
-                              src={item.image}
-                              alt={item.title}
-                              referrerPolicy="no-referrer"
-                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                            />
-                          </button>
-                        ))}
+                        {allGallery
+                          .filter((g) => Boolean(g.image))
+                          .slice(0, 3)
+                          .map((item) => (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() =>
+                                setLightboxIndex(allGallery.findIndex((g) => g.id === item.id))
+                              }
+                              title={item.title}
+                              className="group rounded-lg overflow-hidden aspect-[4/4.6] bg-slate-100 cursor-pointer"
+                            >
+                              <img
+                                src={item.image}
+                                alt={item.title}
+                                referrerPolicy="no-referrer"
+                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                              />
+                            </button>
+                          ))}
                       </div>
                     ) : (
                       <div className="py-5 px-2 text-center space-y-1.5">
@@ -543,12 +584,14 @@ export default function App() {
                           onClick={() => setReadingArticle(item)}
                           className="w-full text-left group flex items-start gap-2.5 cursor-pointer"
                         >
-                          <img
-                            src={item.image}
-                            alt={item.title}
-                            referrerPolicy="no-referrer"
-                            className="w-[100px] h-[64px] rounded-md object-cover shrink-0 bg-slate-100 group-hover:opacity-90 transition-opacity"
-                          />
+                          {item.image && (
+                            <img
+                              src={item.image}
+                              alt={item.title}
+                              referrerPolicy="no-referrer"
+                              className="w-[100px] h-[64px] rounded-md object-cover shrink-0 bg-slate-100 group-hover:opacity-90 transition-opacity"
+                            />
+                          )}
                           <div className="min-w-0 flex-1">
                             <h3 className="text-[12.5px] font-bold text-[#062958] group-hover:text-[#0A4086] leading-[1.3] line-clamp-3">
                               {item.title}

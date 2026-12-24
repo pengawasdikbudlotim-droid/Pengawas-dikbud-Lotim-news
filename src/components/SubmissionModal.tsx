@@ -3,6 +3,7 @@ import { Calendar, Send, X } from 'lucide-react';
 import { Article, CategorySlug } from '../types/bulletin';
 import { CATEGORY_META } from '../data/bulletinData';
 import { DocumentImportControl } from './DocumentImportControl';
+import { CoverImageControl } from './CoverImageControl';
 import { formatFullIndonesianDate, getTodayIsoDate } from '../utils/dateFormat';
 
 interface SubmissionModalProps {
@@ -10,13 +11,6 @@ interface SubmissionModalProps {
   onClose: () => void;
   onSubmitArticle: (article: Article) => void;
 }
-
-const IMAGE_CHOICES = [
-  { label: 'Gedung Pendidikan', value: '/assets/lentera/artikel_pilihan.png' },
-  { label: 'Rapat Pengawas', value: '/assets/lentera/news_2.png' },
-  { label: 'Kegiatan Literasi', value: '/assets/lentera/news_3.png' },
-  { label: 'Menulis & Kurikulum', value: '/assets/lentera/klinik_pendidikan.png' },
-];
 
 export function SubmissionModal({ open, onClose, onSubmitArticle }: SubmissionModalProps) {
   const [title, setTitle] = useState('');
@@ -29,7 +23,7 @@ export function SubmissionModal({ open, onClose, onSubmitArticle }: SubmissionMo
   const [region, setRegion] = useState('Kabupaten Lombok Timur');
   const [excerpt, setExcerpt] = useState('');
   const [body, setBody] = useState('');
-  const [image, setImage] = useState(IMAGE_CHOICES[0].value);
+  const [image, setImage] = useState('');
   const [isoDate, setIsoDate] = useState(() => getTodayIsoDate());
   const [error, setError] = useState('');
 
@@ -78,6 +72,7 @@ export function SubmissionModal({ open, onClose, onSubmitArticle }: SubmissionMo
     setAuthorName('');
     setExcerpt('');
     setBody('');
+    setImage('');
     setIsoDate(getTodayIsoDate());
     setError('');
     onClose();
@@ -177,20 +172,7 @@ export function SubmissionModal({ open, onClose, onSubmitArticle }: SubmissionMo
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-bold text-[#0F2442] mb-1">Pilih Ilustrasi Sampul</label>
-            <select
-              value={image}
-              onChange={(e) => setImage(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#0A4086]"
-            >
-              {IMAGE_CHOICES.map((c) => (
-                <option key={c.value} value={c.value}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-          </div>
+          <CoverImageControl value={image} onChange={setImage} />
 
           <div className="p-3.5 rounded-xl bg-[#F4F8FD] border border-[#DCE6F3] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="min-w-0">

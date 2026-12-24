@@ -605,18 +605,20 @@ export function CategoryDirectoryView({
                 className="bg-white rounded-xl border border-[#DCE6F3] shadow-xs overflow-hidden flex flex-col justify-between group"
               >
                 <div>
-                  <button
-                    type="button"
-                    onClick={() => onOpenArticle(article)}
-                    className="block w-full aspect-[16/10] overflow-hidden bg-slate-100 cursor-pointer"
-                  >
-                    <img
-                      src={article.image}
-                      alt={article.title}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
-                  </button>
+                  {article.image && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenArticle(article)}
+                      className="block w-full aspect-[16/10] overflow-hidden bg-slate-100 cursor-pointer"
+                    >
+                      <img
+                        src={article.image}
+                        alt={article.title}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                    </button>
+                  )}
                   <div className="p-4 sm:p-5">
                     <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-[#4B617D]">
                       <span className="truncate" style={{ color: meta.textAccent }}>

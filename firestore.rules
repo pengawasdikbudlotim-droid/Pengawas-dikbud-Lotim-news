@@ -83,7 +83,7 @@ service cloud.firestore {
         isValidString(data.isoDate, 10, 10) &&
         data.isoDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
         isValidString(data.readTime, 1, 32) &&
-        isValidString(data.image, 1, 500) &&
+        isValidString(data.image, 0, 500000) &&
         isValidString(data.authorName, 1, 120) &&
         isValidString(data.authorRole, 1, 120) &&
         isValidString(data.authorRegion, 1, 120) &&
@@ -120,7 +120,7 @@ service cloud.firestore {
         (!('excerpt' in data) || isValidString(data.excerpt, 0, 600)) &&
         isValidCategory(data.category) &&
         (!('subcategory' in data) || isValidString(data.subcategory, 1, 80)) &&
-        isValidString(data.image, 1, 500) &&
+        isValidString(data.image, 0, 500000) &&
         isValidString(data.authorName, 1, 120) &&
         (!('authorRole' in data) || isValidString(data.authorRole, 0, 120)) &&
         (!('authorRegion' in data) || isValidString(data.authorRegion, 0, 120)) &&
@@ -174,7 +174,7 @@ service cloud.firestore {
         isValidString(data.location, 1, 160) &&
         isValidString(data.date, 1, 40) &&
         isValidString(data.category, 1, 60) &&
-        isValidString(data.image, 1, 500) &&
+        isValidString(data.image, 0, 500000) &&
         isValidString(data.caption, 1, 600) &&
         isValidId(data.authorUid) &&
         data.createdAt is timestamp &&

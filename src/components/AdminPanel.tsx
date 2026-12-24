@@ -51,6 +51,7 @@ import {
   updateSubmissionStatusInCloud,
 } from '../services/bulletinFirestore';
 import { DocumentImportControl } from './DocumentImportControl';
+import { CoverImageControl } from './CoverImageControl';
 import { AdminPerangkatTab } from './AdminPerangkatTab';
 import { formatFullIndonesianDate, getTodayIsoDate } from '../utils/dateFormat';
 
@@ -76,17 +77,6 @@ interface AdminPanelProps {
   onBackHome: () => void;
   onShowToast: (msg: string) => void;
 }
-
-const IMAGE_PRESETS = [
-  { label: 'Gedung Pendidikan', value: '/assets/lentera/artikel_pilihan.png' },
-  { label: 'Rapat Pengawas', value: '/assets/lentera/news_2.png' },
-  { label: 'Kegiatan Literasi', value: '/assets/lentera/news_3.png' },
-  { label: 'Pendampingan Laptop', value: '/assets/lentera/hero_educator.png' },
-  { label: 'Menulis & Kurikulum', value: '/assets/lentera/klinik_pendidikan.png' },
-  { label: 'Kegiatan Siswa 1', value: '/assets/lentera/galeri_1.png' },
-  { label: 'Kegiatan Siswa 2', value: '/assets/lentera/galeri_2.png' },
-  { label: 'Kegiatan Siswa 3', value: '/assets/lentera/galeri_3.png' },
-];
 
 export function AdminPanel({
   user,
@@ -128,7 +118,7 @@ export function AdminPanel({
   const [artAuthor, setArtAuthor] = useState('Drs. H. Lalu Suryadi, M.Pd.');
   const [artRole, setArtRole] = useState('Pengawas Sekolah');
   const [artRegion, setArtRegion] = useState('Kabupaten Lombok Timur');
-  const [artImage, setArtImage] = useState(IMAGE_PRESETS[0].value);
+  const [artImage, setArtImage] = useState('');
   const [artExcerpt, setArtExcerpt] = useState('');
   const [artQuote, setArtQuote] = useState('');
   const [artBody, setArtBody] = useState('');
@@ -143,7 +133,7 @@ export function AdminPanel({
   const [galLocation, setGalLocation] = useState('Selong, Lombok Timur');
   const [galCategory, setGalCategory] = useState('Kegiatan Sekolah');
   const [galIsoDate, setGalIsoDate] = useState(() => getTodayIsoDate());
-  const [galImage, setGalImage] = useState(IMAGE_PRESETS[5].value);
+  const [galImage, setGalImage] = useState('');
   const [galCaption, setGalCaption] = useState('');
 
   // Regulation add form
@@ -190,7 +180,7 @@ export function AdminPanel({
     setArtAuthor(user?.displayName || 'Pengawas DIKBUD Lotim');
     setArtRole('Pengawas Sekolah');
     setArtRegion('Kabupaten Lombok Timur');
-    setArtImage(IMAGE_PRESETS[0].value);
+    setArtImage('');
     setArtExcerpt('');
     setArtQuote('');
     setArtBody('');
@@ -241,7 +231,7 @@ export function AdminPanel({
         date: formatFullIndonesianDate(validIso),
         isoDate: validIso,
         readTime: `${Math.max(2, Math.ceil(artBody.split(/\s+/).length / 160))} menit baca`,
-        image: artImage.trim() || IMAGE_PRESETS[0].value,
+        image: artImage.trim(),
         author: {
           name: artAuthor.trim() || 'Pengawas DIKBUD Lotim',
           role: artRole.trim() || 'Pengawas Sekolah',
@@ -478,8 +468,8 @@ export function AdminPanel({
 
   const handleAddGallery = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!galTitle.trim() || !galCaption.trim()) {
-      onShowToast('Judul foto dan keterangan wajib diisi.');
+    if (!galTitle.trim() || !galCaption.trim() || !galImage.trim()) {
+      onShowToast('Judul foto, gambar kegiatan, dan keterangan wajib diisi.');
       return;
     }
     setBusy(true);
@@ -490,11 +480,12 @@ export function AdminPanel({
         location: galLocation.trim() || 'Kabupaten Lombok Timur',
         date: formatFullIndonesianDate(validGalIso),
         category: galCategory,
-        image: galImage.trim() || IMAGE_PRESETS[5].value,
+        image: galImage.trim(),
         caption: galCaption.trim(),
       });
       setGalTitle('');
       setGalCaption('');
+      setGalImage('');
       setGalIsoDate(getTodayIsoDate());
       await onRefreshData();
       onShowToast('Foto kegiatan berhasil ditambahkan ke galeri.');
@@ -781,12 +772,18 @@ export function AdminPanel({
                     className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
                     <div className="flex items-start gap-3 min-w-0">
-                      <img
-                        src={a.image}
-                        alt={a.title}
-                        referrerPolicy="no-referrer"
-                        className="w-16 h-12 rounded-md object-cover shrink-0 bg-slate-100"
-                      />
+                      {a.image ? (
+                        <img
+                          src={a.image}
+                          alt={a.title}
+                          referrerPolicy="no-referrer"
+                          className="w-16 h-12 rounded-md object-cover shrink-0 bg-slate-100"
+                        />
+                      ) : (
+                        <div className="w-16 h-12 rounded-md bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0">
+                          <Newspaper className="w-5 h-5 text-slate-400" />
+                        </div>
+                      )}
                       <div className="min-w-0">
                         <p className="text-sm font-bold text-[#062958] truncate">{a.title}</p>
                         <p className="text-xs text-[#4B617D] mt-0.5">
@@ -1119,17 +1116,12 @@ export function AdminPanel({
                 Tampil: <strong className="text-[#062958]">{formatFullIndonesianDate(galIsoDate)}</strong>
               </p>
             </div>
-            <select
+            <CoverImageControl
+              label="Foto Kegiatan *"
+              helperText="Pilih foto kegiatan dari perangkat komputer atau Google Drive Anda."
               value={galImage}
-              onChange={(e) => setGalImage(e.target.value)}
-              className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white"
-            >
-              {IMAGE_PRESETS.map((p) => (
-                <option key={p.value} value={p.value}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
+              onChange={setGalImage}
+            />
             <textarea
               rows={3}
               value={galCaption}
@@ -1186,12 +1178,18 @@ export function AdminPanel({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 {galleryItems.map((g) => (
                   <div key={g.id} className="rounded-lg border border-slate-200 overflow-hidden">
-                    <img
-                      src={g.image}
-                      alt={g.title}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-32 object-cover bg-slate-100"
-                    />
+                    {g.image ? (
+                      <img
+                        src={g.image}
+                        alt={g.title}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-32 object-cover bg-slate-100"
+                      />
+                    ) : (
+                      <div className="w-full h-32 bg-slate-100 flex items-center justify-center">
+                        <ImageIcon className="w-6 h-6 text-slate-300" />
+                      </div>
+                    )}
                     <div className="p-3 flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p className="text-xs font-bold text-[#062958] truncate">{g.title}</p>
@@ -1585,17 +1583,7 @@ export function AdminPanel({
                   className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300"
                 />
               </div>
-              <select
-                value={artImage}
-                onChange={(e) => setArtImage(e.target.value)}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white"
-              >
-                {IMAGE_PRESETS.map((p) => (
-                  <option key={p.value} value={p.value}>
-                    Foto: {p.label}
-                  </option>
-                ))}
-              </select>
+              <CoverImageControl value={artImage} onChange={setArtImage} />
               <input
                 type="text"
                 value={artExcerpt}

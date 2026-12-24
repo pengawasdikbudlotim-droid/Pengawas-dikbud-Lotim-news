@@ -258,12 +258,14 @@ export function Header({
                               }}
                               className="w-full text-left px-3.5 py-2.5 hover:bg-[#EEF5FD] flex items-start gap-2.5 transition-colors cursor-pointer"
                             >
-                              <img
-                                src={item.image}
-                                alt={item.title}
-                                referrerPolicy="no-referrer"
-                                className="w-12 h-9 rounded object-cover shrink-0 mt-0.5 bg-slate-100"
-                              />
+                              {item.image && (
+                                <img
+                                  src={item.image}
+                                  alt={item.title}
+                                  referrerPolicy="no-referrer"
+                                  className="w-12 h-9 rounded object-cover shrink-0 mt-0.5 bg-slate-100"
+                                />
+                              )}
                               <div className="min-w-0">
                                 <p className="text-xs font-bold text-[#0F2442] line-clamp-2 leading-snug">
                                   {item.title}

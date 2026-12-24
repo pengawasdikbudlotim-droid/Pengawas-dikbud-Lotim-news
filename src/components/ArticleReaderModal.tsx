@@ -1,10 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  AlertCircle,
   Bookmark,
   Calendar,
   Check,
   Clock,
+  Copy,
   Eye,
+  Link2,
+  MessageCircle,
   Printer,
   Share2,
   User,
@@ -31,22 +35,45 @@ export function ArticleReaderModal({
   onOpenArticle,
 }: ArticleReaderModalProps) {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const shareMenuRef = useRef<HTMLDivElement>(null);
   const [progress, setProgress] = useState(0);
   const [fontScale, setFontScale] = useState<'sm' | 'md' | 'lg'>('md');
-  const [copied, setCopied] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [copiedMode, setCopiedMode] = useState<'link' | 'text' | null>(null);
 
   useEffect(() => {
     if (!article) return;
     setProgress(0);
+    setShareOpen(false);
+    setCopiedMode(null);
     if (scrollContainerRef.current) {
       scrollContainerRef.current.scrollTop = 0;
     }
+  }, [article]);
+
+  useEffect(() => {
+    if (!article) return;
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        if (shareOpen) {
+          setShareOpen(false);
+        } else {
+          onClose();
+        }
+      }
+    };
+    const handleClickOutside = (e: MouseEvent) => {
+      if (shareMenuRef.current && !shareMenuRef.current.contains(e.target as Node)) {
+        setShareOpen(false);
+      }
     };
     window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
-  }, [article, onClose]);
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      window.removeEventListener('keydown', handleKey);
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [article, onClose, shareOpen]);
 
   if (!article) return null;
 
@@ -65,12 +92,64 @@ export function ArticleReaderModal({
     setProgress(total > 0 ? Math.min(100, (el.scrollTop / total) * 100) : 0);
   };
 
-  const handleShare = () => {
-    const text = `${article.title} — Lentera Edu Lotim (${window.location.href})`;
-    navigator.clipboard?.writeText(text).catch(() => {});
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 2000);
+  const buildShareUrl = () => {
+    const shareUrl = new URL(window.location.href);
+    shareUrl.searchParams.set('artikel', article.id);
+    return shareUrl.toString();
   };
+
+  const shareUrl = buildShareUrl();
+  const isPreviewHost =
+    window.location.hostname.startsWith('ais-dev-') ||
+    window.location.hostname.startsWith('ais-pre-');
+
+  const copyToClipboard = async (text: string, mode: 'link' | 'text') => {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+      try {
+        document.execCommand('copy');
+      } catch {
+        // ignore copy fallback failure
+      }
+      textarea.remove();
+    }
+    setCopiedMode(mode);
+    window.setTimeout(() => {
+      setCopiedMode((prev) => (prev === mode ? null : prev));
+    }, 2200);
+  };
+
+  const fullShareText = [
+    `*${article.title}*`,
+    `${meta.label} · ${article.date}`,
+    `Oleh: ${article.author.name} (${article.author.role}, ${article.author.region})`,
+    '',
+    ...article.paragraphs,
+    '',
+    `Sumber: Lentera Edu Lotim`,
+    isPreviewHost ? '' : shareUrl,
+  ]
+    .filter((line, idx, arr) => !(line === '' && arr[idx - 1] === ''))
+    .join('\n')
+    .trim();
+
+  const waShareHref = `https://wa.me/?text=${encodeURIComponent(
+    `${article.title}\n${meta.label} · ${article.date}\n\n${article.excerpt}\n\n${
+      isPreviewHost ? 'Lentera Edu Lotim — Pengawas DIKBUD Lombok Timur' : shareUrl
+    }`
+  )}`;
+
+  const fbShareHref = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(
+    shareUrl
+  )}&quote=${encodeURIComponent(`${article.title} — Lentera Edu Lotim`)}`;
 
   return (
     <div
@@ -84,7 +163,7 @@ export function ArticleReaderModal({
     >
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[94vh] flex flex-col overflow-hidden">
         {/* Sticky reader toolbar */}
-        <div className="relative bg-[#06326E] text-white px-4 sm:px-6 py-3 flex items-center justify-between gap-3 shrink-0 no-print">
+        <div className="relative z-20 bg-[#06326E] text-white px-4 sm:px-6 py-3 flex items-center justify-between gap-3 shrink-0 no-print">
           <div className="flex items-center gap-2 text-xs sm:text-[13px] font-semibold min-w-0">
             <span className="text-[#F8C924] shrink-0">{meta.label}</span>
             <span aria-hidden="true" className="opacity-45">·</span>
@@ -120,15 +199,115 @@ export function ArticleReaderModal({
               <Bookmark className="w-4 h-4" fill={isBookmarked ? 'currentColor' : 'none'} />
             </button>
 
-            <button
-              type="button"
-              onClick={handleShare}
-              className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
-              title="Salin tautan artikel"
-              aria-label="Bagikan artikel"
-            >
-              {copied ? <Check className="w-4 h-4 text-[#F8C924]" /> : <Share2 className="w-4 h-4" />}
-            </button>
+            <div ref={shareMenuRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setShareOpen((prev) => !prev)}
+                className={`p-2 rounded-lg transition-colors cursor-pointer ${
+                  shareOpen
+                    ? 'bg-[#F8C924] text-[#06326E]'
+                    : 'bg-white/10 hover:bg-white/20 text-white'
+                }`}
+                title="Bagikan artikel"
+                aria-label="Bagikan artikel"
+                aria-expanded={shareOpen}
+              >
+                {copiedMode ? (
+                  <Check className="w-4 h-4 text-[#F8C924]" />
+                ) : (
+                  <Share2 className="w-4 h-4" />
+                )}
+              </button>
+
+              {shareOpen && (
+                <div className="absolute right-0 mt-2 w-72 sm:w-80 bg-white text-[#0F2442] rounded-xl shadow-2xl border border-slate-200 overflow-hidden z-50">
+                  <div className="px-4 py-2.5 bg-[#F4F8FD] border-b border-slate-200">
+                    <p className="text-xs font-extrabold text-[#06326E]">Bagikan Artikel</p>
+                  </div>
+
+                  <div className="p-2 space-y-1">
+                    <button
+                      type="button"
+                      onClick={() => copyToClipboard(fullShareText, 'text')}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left text-xs font-bold text-[#062958] hover:bg-[#EBF4FF] transition-colors cursor-pointer"
+                    >
+                      {copiedMode === 'text' ? (
+                        <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+                      ) : (
+                        <Copy className="w-4 h-4 text-[#0A4086] shrink-0" />
+                      )}
+                      <div>
+                        <p>
+                          {copiedMode === 'text'
+                            ? 'Teks lengkap berhasil disalin!'
+                            : 'Salin Teks Berita Lengkap'}
+                        </p>
+                        <p className="text-[11px] font-medium text-[#5B708A]">
+                          Siap ditempel langsung ke WA / FB
+                        </p>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => copyToClipboard(shareUrl, 'link')}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left text-xs font-bold text-[#062958] hover:bg-[#EBF4FF] transition-colors cursor-pointer"
+                    >
+                      {copiedMode === 'link' ? (
+                        <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+                      ) : (
+                        <Link2 className="w-4 h-4 text-[#0A4086] shrink-0" />
+                      )}
+                      <div>
+                        <p>
+                          {copiedMode === 'link'
+                            ? 'Tautan artikel berhasil disalin!'
+                            : 'Salin Tautan Artikel'}
+                        </p>
+                        <p className="text-[11px] font-medium text-[#5B708A]">
+                          Membuka artikel ini secara langsung
+                        </p>
+                      </div>
+                    </button>
+
+                    <div className="grid grid-cols-2 gap-1.5 pt-1 border-t border-slate-100">
+                      <a
+                        href={waShareHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => setShareOpen(false)}
+                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#25D366]/12 hover:bg-[#25D366]/22 text-[#128C4A] text-xs font-bold transition-colors"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+                        <span>WhatsApp</span>
+                      </a>
+
+                      <a
+                        href={fbShareHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => setShareOpen(false)}
+                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#1877F2]/10 hover:bg-[#1877F2]/20 text-[#1877F2] text-xs font-bold transition-colors"
+                      >
+                        <Share2 className="w-3.5 h-3.5 shrink-0" />
+                        <span>Facebook</span>
+                      </a>
+                    </div>
+                  </div>
+
+                  {isPreviewHost && (
+                    <div className="px-3.5 py-2.5 bg-amber-50 border-t border-amber-200 flex items-start gap-2 text-[11px] leading-snug text-amber-900">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-600" />
+                      <span>
+                        Situs masih berada di link pratinjau AI Studio sehingga tautan mungkin
+                        terbatas. Gunakan <strong>Salin Teks Berita Lengkap</strong> atau pasang
+                        web di domain publik agar tautan bisa dibuka semua orang.
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
 
             <button
               type="button"
@@ -209,18 +388,20 @@ export function ArticleReaderModal({
               </div>
             </div>
 
-            {/* Lead Photo */}
-            <figure className="mt-6">
-              <img
-                src={article.image}
-                alt={article.title}
-                referrerPolicy="no-referrer"
-                className="w-full aspect-[16/9] object-cover rounded-xl bg-slate-100"
-              />
-              <figcaption className="mt-2 text-xs italic text-[#5B708A] font-editorial">
-                Dokumentasi Redaksi Lentera Edu Lotim — {article.author.region} ({article.date}).
-              </figcaption>
-            </figure>
+            {/* Lead Photo (optional) */}
+            {article.image && (
+              <figure className="mt-6">
+                <img
+                  src={article.image}
+                  alt={article.title}
+                  referrerPolicy="no-referrer"
+                  className="w-full aspect-[16/9] object-cover rounded-xl bg-slate-100"
+                />
+                <figcaption className="mt-2 text-xs italic text-[#5B708A] font-editorial">
+                  Dokumentasi Redaksi Lentera Edu Lotim — {article.author.region} ({article.date}).
+                </figcaption>
+              </figure>
+            )}
 
             {/* Body Paragraphs */}
             <div className={`mt-7 space-y-5 text-[#1F334D] ${proseSizeClass}`}>
@@ -271,12 +452,14 @@ export function ArticleReaderModal({
                       onClick={() => onOpenArticle(rel)}
                       className="text-left group flex items-start gap-3 p-3 rounded-xl border border-slate-200 hover:border-[#0A4086]/40 hover:bg-[#F5F9FF] transition-colors cursor-pointer"
                     >
-                      <img
-                        src={rel.image}
-                        alt={rel.title}
-                        referrerPolicy="no-referrer"
-                        className="w-20 h-16 rounded-lg object-cover shrink-0 bg-slate-100"
-                      />
+                      {rel.image && (
+                        <img
+                          src={rel.image}
+                          alt={rel.title}
+                          referrerPolicy="no-referrer"
+                          className="w-20 h-16 rounded-lg object-cover shrink-0 bg-slate-100"
+                        />
+                      )}
                       <div className="min-w-0">
                         <p className="text-[11px] font-semibold text-[#0A4086]">
                           {CATEGORY_META[rel.category].label}

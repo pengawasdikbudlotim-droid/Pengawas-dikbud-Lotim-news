@@ -101,7 +101,7 @@ export async function fetchPublishedArticles(): Promise<Article[]> {
         date: String(data.date || ''),
         isoDate: String(data.isoDate || '2025-05-27'),
         readTime: String(data.readTime || '4 menit baca'),
-        image: String(data.image || '/assets/lentera/news_1.png'),
+        image: String(data.image || ''),
         author: {
           name: String(data.authorName || 'Redaksi Lentera Edu Lotim'),
           role: String(data.authorRole || 'Pengawas Sekolah'),
@@ -144,7 +144,7 @@ export async function saveArticleToCloud(
       ? article.isoDate
       : new Date().toISOString().slice(0, 10),
     readTime: clamp(article.readTime || '4 menit baca', 32),
-    image: clamp(article.image || '/assets/lentera/news_1.png', 500),
+    image: clamp(article.image || '', 500000),
     authorName: clamp(article.author.name || 'Pengawas DIKBUD Lotim', 120),
     authorRole: clamp(article.author.role || 'Pengawas Sekolah', 120),
     authorRegion: clamp(article.author.region || 'Kabupaten Lombok Timur', 120),
@@ -302,7 +302,7 @@ export async function createSubmissionInCloud(input: {
       excerpt: clamp(input.excerpt || input.paragraphs[0] || input.title, 600),
       category: input.category,
       ...(cleanSubcategory ? { subcategory: cleanSubcategory } : {}),
-      image: clamp(input.image || '/assets/lentera/news_1.png', 500),
+      image: clamp(input.image || '', 500000),
       authorName: clamp(input.authorName, 120),
       authorRole: clamp(input.authorRole || 'Kontributor Pendidikan', 120),
       authorRegion: clamp(input.authorRegion || 'Kabupaten Lombok Timur', 120),
@@ -340,7 +340,7 @@ export async function fetchSubmissionsForAdmin(): Promise<SubmissionRecord[]> {
           typeof data.subcategory === 'string' && data.subcategory.trim()
             ? data.subcategory.trim()
             : undefined,
-        image: String(data.image || '/assets/lentera/news_1.png'),
+        image: String(data.image || ''),
         authorName: String(data.authorName || ''),
         authorRole: String(data.authorRole || 'Kontributor'),
         authorRegion: String(data.authorRegion || 'Lombok Timur'),
@@ -402,7 +402,7 @@ export async function fetchGalleryFromCloud(): Promise<GalleryItem[]> {
         location: String(data.location || ''),
         date: String(data.date || ''),
         category: String(data.category || 'Kegiatan Sekolah'),
-        image: String(data.image || '/assets/lentera/galeri_1.png'),
+        image: String(data.image || ''),
         caption: String(data.caption || ''),
       };
     });
@@ -422,7 +422,7 @@ export async function addGalleryToCloud(item: Omit<GalleryItem, 'id'>): Promise<
       location: clamp(item.location, 160),
       date: clamp(item.date, 40),
       category: clamp(item.category, 60),
-      image: clamp(item.image, 500),
+      image: clamp(item.image || '', 500000),
       caption: clamp(item.caption, 600),
       authorUid: user.uid,
       createdAt: serverTimestamp(),
