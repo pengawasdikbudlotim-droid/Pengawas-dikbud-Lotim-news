@@ -85,42 +85,54 @@ export async function checkIsAdminUser(): Promise<boolean> {
   }
 }
 
+function mapArticleDoc(id: string, data: Record<string, unknown>): Article {
+  return {
+    id,
+    title: String(data.title || ''),
+    excerpt: String(data.excerpt || ''),
+    category: data.category as CategorySlug,
+    subcategory: String(data.subcategory || 'Berita Dinas'),
+    date: String(data.date || ''),
+    isoDate: String(data.isoDate || '2025-05-27'),
+    readTime: String(data.readTime || '4 menit baca'),
+    image: String(data.image || ''),
+    author: {
+      name: String(data.authorName || 'Redaksi Lentera Edu Lotim'),
+      role: String(data.authorRole || 'Pengawas Sekolah'),
+      region: String(data.authorRegion || 'Kabupaten Lombok Timur'),
+    },
+    featured: Boolean(data.featured),
+    isLatest: Boolean(data.isLatest),
+    views: typeof data.views === 'number' ? data.views : 0,
+    pullQuote: typeof data.pullQuote === 'string' && data.pullQuote ? data.pullQuote : undefined,
+    paragraphs: Array.isArray(data.paragraphs) ? data.paragraphs.map((p) => String(p)) : [],
+    keyTakeaways: Array.isArray(data.keyTakeaways)
+      ? data.keyTakeaways.map((k) => String(k))
+      : undefined,
+  };
+}
+
 export async function fetchPublishedArticles(): Promise<Article[]> {
   const path = 'articles';
   try {
     const q = query(collection(db, path), limit(50));
     const snap = await getDocs(q);
-    return snap.docs.map((d) => {
-      const data = d.data();
-      return {
-        id: d.id,
-        title: String(data.title || ''),
-        excerpt: String(data.excerpt || ''),
-        category: data.category as CategorySlug,
-        subcategory: String(data.subcategory || 'Berita Dinas'),
-        date: String(data.date || ''),
-        isoDate: String(data.isoDate || '2025-05-27'),
-        readTime: String(data.readTime || '4 menit baca'),
-        image: String(data.image || ''),
-        author: {
-          name: String(data.authorName || 'Redaksi Lentera Edu Lotim'),
-          role: String(data.authorRole || 'Pengawas Sekolah'),
-          region: String(data.authorRegion || 'Kabupaten Lombok Timur'),
-        },
-        featured: Boolean(data.featured),
-        isLatest: Boolean(data.isLatest),
-        views: typeof data.views === 'number' ? data.views : 0,
-        pullQuote: typeof data.pullQuote === 'string' && data.pullQuote ? data.pullQuote : undefined,
-        paragraphs: Array.isArray(data.paragraphs)
-          ? data.paragraphs.map((p) => String(p))
-          : [],
-        keyTakeaways: Array.isArray(data.keyTakeaways)
-          ? data.keyTakeaways.map((k) => String(k))
-          : undefined,
-      };
-    });
+    return snap.docs.map((d) => mapArticleDoc(d.id, d.data()));
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function fetchArticleById(articleId: string): Promise<Article | null> {
+  const cleanId = articleId.trim();
+  if (!/^[a-zA-Z0-9_-]{1,128}$/.test(cleanId)) return null;
+  const path = `articles/${cleanId}`;
+  try {
+    const snap = await getDoc(doc(db, 'articles', cleanId));
+    if (!snap.exists()) return null;
+    return mapArticleDoc(snap.id, snap.data());
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
   }
 }
 

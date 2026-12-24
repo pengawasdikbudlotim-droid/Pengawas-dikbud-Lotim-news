@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
+  ArrowLeft,
   Bookmark,
   Calendar,
   Check,
@@ -24,6 +25,7 @@ interface ArticleReaderModalProps {
   onToggleBookmark: (id: string) => void;
   onClose: () => void;
   onOpenArticle: (article: Article) => void;
+  mode?: 'modal' | 'page';
 }
 
 export function ArticleReaderModal({
@@ -33,6 +35,7 @@ export function ArticleReaderModal({
   onToggleBookmark,
   onClose,
   onOpenArticle,
+  mode = 'modal',
 }: ArticleReaderModalProps) {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const shareMenuRef = useRef<HTMLDivElement>(null);
@@ -41,15 +44,34 @@ export function ArticleReaderModal({
   const [shareOpen, setShareOpen] = useState(false);
   const [copiedMode, setCopiedMode] = useState<'link' | 'text' | null>(null);
 
+  const isPage = mode === 'page';
+
   useEffect(() => {
     if (!article) return;
     setProgress(0);
     setShareOpen(false);
     setCopiedMode(null);
-    if (scrollContainerRef.current) {
+    if (isPage) {
+      window.scrollTo({ top: 0 });
+    } else if (scrollContainerRef.current) {
       scrollContainerRef.current.scrollTop = 0;
     }
-  }, [article]);
+    const prevTitle = document.title;
+    document.title = `${article.title} — LENTERA EDU LOTIM`;
+    return () => {
+      document.title = prevTitle;
+    };
+  }, [article, isPage]);
+
+  useEffect(() => {
+    if (!article || !isPage) return;
+    const onWinScroll = () => {
+      const total = document.documentElement.scrollHeight - window.innerHeight;
+      setProgress(total > 0 ? Math.min(100, (window.scrollY / total) * 100) : 0);
+    };
+    window.addEventListener('scroll', onWinScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onWinScroll);
+  }, [article, isPage]);
 
   useEffect(() => {
     if (!article) return;
@@ -57,7 +79,7 @@ export function ArticleReaderModal({
       if (e.key === 'Escape') {
         if (shareOpen) {
           setShareOpen(false);
-        } else {
+        } else if (!isPage) {
           onClose();
         }
       }
@@ -73,7 +95,7 @@ export function ArticleReaderModal({
       window.removeEventListener('keydown', handleKey);
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, [article, onClose, shareOpen]);
+  }, [article, onClose, shareOpen, isPage]);
 
   if (!article) return null;
 
@@ -93,7 +115,7 @@ export function ArticleReaderModal({
   };
 
   const buildShareUrl = () => {
-    const shareUrl = new URL(window.location.href);
+    const shareUrl = new URL(window.location.origin + '/');
     shareUrl.searchParams.set('artikel', article.id);
     return shareUrl.toString();
   };
@@ -153,21 +175,49 @@ export function ArticleReaderModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[#041D3F]/75 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 md:p-6"
-      role="dialog"
-      aria-modal="true"
+      className={
+        isPage
+          ? 'min-h-screen bg-[#EEF3F9] flex flex-col'
+          : 'fixed inset-0 z-50 bg-[#041D3F]/75 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 md:p-6'
+      }
+      role={isPage ? undefined : 'dialog'}
+      aria-modal={isPage ? undefined : 'true'}
       aria-labelledby="reader-title"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+      onClick={
+        isPage
+          ? undefined
+          : (e) => {
+              if (e.target === e.currentTarget) onClose();
+            }
+      }
     >
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[94vh] flex flex-col overflow-hidden">
+      <div
+        className={
+          isPage
+            ? 'w-full max-w-4xl mx-auto flex-1 flex flex-col sm:my-6 bg-white sm:rounded-2xl sm:shadow-lg sm:border sm:border-[#D4DFEE]'
+            : 'bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[94vh] flex flex-col overflow-hidden'
+        }
+      >
         {/* Sticky reader toolbar */}
-        <div className="relative z-20 bg-[#06326E] text-white px-4 sm:px-6 py-3 flex items-center justify-between gap-3 shrink-0 no-print">
-          <div className="flex items-center gap-2 text-xs sm:text-[13px] font-semibold min-w-0">
-            <span className="text-[#F8C924] shrink-0">{meta.label}</span>
-            <span aria-hidden="true" className="opacity-45">·</span>
-            <span className="truncate opacity-90">{article.subcategory}</span>
+        <div
+          className={`bg-[#06326E] text-white px-4 sm:px-6 py-3 flex items-center justify-between gap-3 shrink-0 no-print ${
+            isPage ? 'sticky top-0 z-30 sm:rounded-t-2xl' : 'relative z-20'
+          }`}
+        >
+          <div className="flex items-center gap-2.5 text-xs sm:text-[13px] font-semibold min-w-0">
+            {isPage && (
+              <button
+                type="button"
+                onClick={onClose}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/12 hover:bg-white/25 text-white text-xs font-bold shrink-0 transition-colors cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Beranda</span>
+              </button>
+            )}
+            <span className="text-[#F8C924] shrink-0 truncate">{meta.label}</span>
+            <span aria-hidden="true" className="opacity-45 hidden sm:inline">·</span>
+            <span className="truncate opacity-90 hidden sm:inline">{article.subcategory}</span>
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -319,14 +369,16 @@ export function ArticleReaderModal({
               <Printer className="w-4 h-4" />
             </button>
 
-            <button
-              type="button"
-              onClick={onClose}
-              className="p-2 rounded-lg bg-white/10 hover:bg-white/25 text-white transition-colors cursor-pointer"
-              aria-label="Tutup pembaca artikel"
-            >
-              <X className="w-5 h-5" />
-            </button>
+            {!isPage && (
+              <button
+                type="button"
+                onClick={onClose}
+                className="p-2 rounded-lg bg-white/10 hover:bg-white/25 text-white transition-colors cursor-pointer"
+                aria-label="Tutup pembaca artikel"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            )}
           </div>
 
           {/* Reading progress hairline */}
@@ -341,8 +393,10 @@ export function ArticleReaderModal({
         {/* Scrollable editorial content */}
         <div
           ref={scrollContainerRef}
-          onScroll={handleScroll}
-          className="overflow-y-auto px-5 sm:px-10 md:px-14 py-7 sm:py-9 bg-[#FCFDFE]"
+          onScroll={isPage ? undefined : handleScroll}
+          className={`px-5 sm:px-10 md:px-14 py-7 sm:py-9 bg-[#FCFDFE] ${
+            isPage ? 'flex-1 sm:rounded-b-2xl' : 'overflow-y-auto'
+          }`}
         >
           <article className="max-w-2xl mx-auto">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-semibold text-[#4B617D]">

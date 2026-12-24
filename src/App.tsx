@@ -26,6 +26,7 @@ import {
   createClinicQuestionInCloud,
   createSubmissionInCloud,
   EMPTY_BULLETIN_STATE,
+  fetchArticleById,
   fetchBulletinState,
   fetchClinicQuestionsFromCloud,
   fetchGalleryFromCloud,
@@ -77,6 +78,21 @@ export default function App() {
   });
 
   const [readingArticle, setReadingArticle] = useState<Article | null>(null);
+  const [directArticleId, setDirectArticleId] = useState<string | null>(() => {
+    try {
+      return new URLSearchParams(window.location.search).get('artikel');
+    } catch {
+      return null;
+    }
+  });
+  const [directArticleLoading, setDirectArticleLoading] = useState<boolean>(() => {
+    try {
+      return Boolean(new URLSearchParams(window.location.search).get('artikel'));
+    } catch {
+      return false;
+    }
+  });
+  const [directArticleNotFound, setDirectArticleNotFound] = useState(false);
   const [readingEdition, setReadingEdition] = useState<EBulletinEdition | null>(null);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [submissionOpen, setSubmissionOpen] = useState(false);
@@ -210,36 +226,68 @@ export default function App() {
 
   const latestEdition = EBULLETIN_EDITIONS[0] ?? null;
 
-  // Open article directly when accessed via ?artikel=<id>
+  // Load article directly on mount when opened via ?artikel=<id> (no homepage flash)
   useEffect(() => {
-    if (handledDeepLinkRef.current || allArticles.length === 0) return;
-    const params = new URLSearchParams(window.location.search);
-    const articleId = params.get('artikel');
-    if (!articleId) {
+    if (!directArticleId) {
       handledDeepLinkRef.current = true;
+      setDirectArticleLoading(false);
       return;
     }
-    const matched = allArticles.find((a) => a.id === articleId);
-    if (matched) {
-      setReadingArticle(matched);
-      handledDeepLinkRef.current = true;
-    }
-  }, [allArticles]);
+    let cancelled = false;
+    setDirectArticleLoading(true);
+    setDirectArticleNotFound(false);
+    fetchArticleById(directArticleId)
+      .then((found) => {
+        if (cancelled) return;
+        if (found) {
+          setReadingArticle(found);
+        } else {
+          setDirectArticleNotFound(true);
+        }
+        handledDeepLinkRef.current = true;
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setDirectArticleNotFound(true);
+        handledDeepLinkRef.current = true;
+      })
+      .finally(() => {
+        if (!cancelled) setDirectArticleLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [directArticleId]);
 
   // Keep URL ?artikel= in sync with the currently open article
   useEffect(() => {
+    if (directArticleId && directArticleLoading) return;
     try {
       const url = new URL(window.location.href);
       if (readingArticle) {
         url.searchParams.set('artikel', readingArticle.id);
-      } else if (url.searchParams.has('artikel') && handledDeepLinkRef.current) {
+      } else if (url.searchParams.has('artikel') && handledDeepLinkRef.current && !directArticleId) {
         url.searchParams.delete('artikel');
       }
       window.history.replaceState({}, '', url.toString());
     } catch {
       // ignore history errors inside sandboxed iframes
     }
-  }, [readingArticle]);
+  }, [readingArticle, directArticleId, directArticleLoading]);
+
+  const handleCloseDirectArticle = () => {
+    setDirectArticleId(null);
+    setDirectArticleNotFound(false);
+    setDirectArticleLoading(false);
+    setReadingArticle(null);
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('artikel');
+      window.history.replaceState({}, '', url.toString());
+    } catch {
+      // ignore history errors
+    }
+  };
 
   const handleNavigate = (view: NavView, subcategory?: string) => {
     setActiveView(view);
@@ -328,6 +376,65 @@ export default function App() {
     if (!readingArticle) return [];
     return allArticles.filter((a) => a.id !== readingArticle.id).slice(0, 4);
   }, [readingArticle, allArticles]);
+
+  // Standalone direct article page for shared links (?artikel=<id>)
+  if (directArticleId) {
+    if (directArticleLoading) {
+      return (
+        <div className="min-h-screen bg-[#EEF3F9] flex items-center justify-center p-6">
+          <div className="bg-white rounded-2xl border border-[#D4DFEE] shadow-sm px-8 py-7 text-center max-w-sm w-full">
+            <div className="w-8 h-8 rounded-full border-3 border-[#0A4086]/20 border-t-[#0A4086] animate-spin mx-auto" />
+            <p className="mt-4 text-sm font-bold text-[#062958]">Membuka artikel...</p>
+            <p className="mt-1 text-xs text-[#5B708A]">LENTERA EDU LOTIM</p>
+          </div>
+        </div>
+      );
+    }
+
+    if (directArticleNotFound || !readingArticle) {
+      return (
+        <div className="min-h-screen bg-[#EEF3F9] flex items-center justify-center p-6">
+          <div className="bg-white rounded-2xl border border-[#D4DFEE] shadow-sm px-8 py-8 text-center max-w-md w-full space-y-3">
+            <h1 className="text-lg font-extrabold text-[#062958]">Artikel tidak ditemukan</h1>
+            <p className="text-sm text-[#4B617D]">
+              Tautan artikel mungkin sudah dihapus atau alamatnya tidak lengkap.
+            </p>
+            <button
+              type="button"
+              onClick={handleCloseDirectArticle}
+              className="mt-2 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#0A4086] hover:bg-[#06326E] text-white text-sm font-bold cursor-pointer"
+            >
+              <span>Buka Beranda Buletin</span>
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <>
+        <ArticleReaderModal
+          mode="page"
+          article={readingArticle}
+          relatedArticles={relatedForReader}
+          isBookmarked={bookmarkedIds.includes(readingArticle.id)}
+          onToggleBookmark={handleToggleBookmark}
+          onClose={handleCloseDirectArticle}
+          onOpenArticle={(next) => {
+            setReadingArticle(next);
+          }}
+        />
+        {toastMessage && (
+          <div
+            role="status"
+            className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] px-5 py-2.5 rounded-full bg-[#06326E] text-white text-xs sm:text-sm font-semibold shadow-xl border border-[#F8C924]/60 no-print"
+          >
+            {toastMessage}
+          </div>
+        )}
+      </>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-[#EEF3F9] text-[#0F2442]">
