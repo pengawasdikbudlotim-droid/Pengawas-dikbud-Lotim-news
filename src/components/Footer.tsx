@@ -39,7 +39,7 @@ export function Footer({ bookmarkCount, isAdmin, onNavigate, onOpenSubmitModal }
             {[
               { label: 'Kabar Pendidikan', view: 'kabar-pendidikan' as NavView },
               { label: 'Suara Pengawas', view: 'suara-pengawas' as NavView },
-              { label: 'Regulasi Pendidikan', view: 'regulasi-pendidikan' as NavView },
+              { label: 'Ragam Berita', view: 'regulasi-pendidikan' as NavView },
               { label: 'Praktik Baik', view: 'praktik-baik' as NavView },
               { label: 'Inspirasi Guru', view: 'inspirasi-guru' as NavView },
               { label: 'Perangkat Pembelajaran', view: 'perangkat-pembelajaran' as NavView },

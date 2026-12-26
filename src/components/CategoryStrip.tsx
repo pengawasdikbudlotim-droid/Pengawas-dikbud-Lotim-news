@@ -1,9 +1,9 @@
 import {
   ArrowRight,
+  Globe,
   Layers,
   Lightbulb,
   Newspaper,
-  Scale,
   ShieldCheck,
   Trophy,
 } from 'lucide-react';
@@ -17,7 +17,7 @@ interface CategoryStripProps {
 const FEATURED_CATEGORIES: { slug: CategorySlug; icon: typeof Newspaper }[] = [
   { slug: 'kabar-pendidikan', icon: Newspaper },
   { slug: 'suara-pengawas', icon: ShieldCheck },
-  { slug: 'regulasi-pendidikan', icon: Scale },
+  { slug: 'regulasi-pendidikan', icon: Globe },
   { slug: 'praktik-baik', icon: Trophy },
   { slug: 'inspirasi-guru', icon: Lightbulb },
 ];

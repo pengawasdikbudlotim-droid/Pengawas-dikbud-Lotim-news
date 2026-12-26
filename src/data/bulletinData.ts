@@ -42,14 +42,14 @@ export const CATEGORY_META: Record<
     subcategories: ['Semua', 'Opini & Esai', 'Refleksi Supervisi', 'Kepemimpinan', 'Tajuk Redaksi'],
   },
   'regulasi-pendidikan': {
-    label: 'Regulasi Pendidikan',
-    shortDesc: 'Kebijakan & Regulasi Pendidikan',
+    label: 'Ragam Berita',
+    shortDesc: 'Sosial, Budaya & Beragam Tema',
     colorFrom: '#3B2F8A',
     colorTo: '#5F4FB8',
     textAccent: '#3B2F8A',
     bgSoft: '#F1EFFD',
     texture: '/assets/lentera/tex_regulasi.png',
-    subcategories: ['Semua', 'Kebijakan Pusat', 'Edaran Daerah', 'Standar Nasional', 'Tata Kelola'],
+    subcategories: ['Semua', 'Fenomena Sosial', 'Budaya & Kearifan Lokal', 'Isu Umum', 'Humaniora'],
   },
   'praktik-baik': {
     label: 'Praktik Baik',
